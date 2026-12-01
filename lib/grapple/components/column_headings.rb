@@ -59,11 +59,12 @@ module Grapple
 				"<th class=\"#{column[:class]}\">#{label}</th>".html_safe
 			end
 
-			# Values truncate after three lines where the column can't grow past a set width. A column
-			# bounded only by mobile_width can grow on desktop, so it truncates only on mobile.
+			# Values truncate after three lines in fixed- and variable-width columns. A column bounded
+			# only by mobile_width can grow without limit on desktop, so it truncates only on mobile.
 			def truncate_class(column)
 				return nil unless builder.strict_widths?
-				return 'grapple-truncate' if (column[:width] || column[:max_width]).present?
+				bound = column[:width] || column[:min_width] || column[:max_width]
+				return 'grapple-truncate' if bound.present?
 				'grapple-truncate-mobile' if column[:mobile_width].present?
 			end
 

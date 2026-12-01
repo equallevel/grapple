@@ -228,8 +228,8 @@ GrappleTable.prototype = {
 	 * Requires Bootstrap 5 JS; without it the data-bs-toggle attributes do nothing.
 	 */
 	/**
-	 * Values in columns marked grapple-truncate (a fixed or maximum width) are wrapped so CSS can
-	 * cut them off after three lines. Line clamping needs an element inside the cell; it can't apply
+	 * Values in columns marked grapple-truncate (a fixed, minimum or maximum width) are wrapped so
+	 * CSS can cut them off after three lines. Line clamping needs an element inside the cell; it can't apply
 	 * to the <td> itself. Columns marked grapple-truncate-mobile (only a mobile width) get a
 	 * modifier so the clamp applies only at the mobile breakpoint.
 	 */
