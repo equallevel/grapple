@@ -378,8 +378,8 @@ describe 'grapple.css' do
 	# My Reviews (Figma 652:39140): with only a search field there's nothing for Clear Filters to clear
 	describe "search form without filters" do
 		let(:search_only) do
-			'form.search-form:not(:has(> .search-form-component:not(:has(> .search-query, ' \
-				'> [id="advanced-search-submit"], > .reset-button))))'
+			'form.search-form:not(:has(> .search-form-component > :not(.search-query, ' \
+				'[id="advanced-search-submit"], .reset-button)))'
 		end
 		let(:rules) do
 			css.gsub(%r{/\*.*?\*/}m, '').scan(/([^{}]+)\{([^}]*)\}/).select { |selectors, _| selectors.include?(search_only) }
@@ -399,5 +399,21 @@ describe 'grapple.css' do
 				expect(body).not_to include('!important')
 			end
 		end
+	end
+
+	# Browsers reject a :has() nested inside another :has() and drop the whole rule
+	it "never nests :has() inside :has()" do
+		selectors = css.gsub(%r{/\*.*?\*/}m, '').scan(/([^{}]+)\{/).flatten
+		nested = selectors.select do |selector|
+			stack = []
+			selector.scan(/:has\(|\(|\)/).any? do |token|
+				next stack.pop && false if token == ')'
+				nested_has = token == ':has(' && stack.include?(:has)
+				stack << (token == ':has(' ? :has : :paren)
+				nested_has
+			end
+		end
+
+		expect(nested.map(&:strip)).to be_empty
 	end
 end
