@@ -269,6 +269,17 @@ describe 'grapple.css' do
 		))
 	end
 
+	# Bootstrap gives the active page link z-index 3, the same as the pinned cell with an open row
+	# menu, so the later pagination painted over the menu (COBRA-11294)
+	it "keeps the page links' z-index inside the pagination block" do
+		source = css.gsub(%r{/\*.*?\*/}m, '')
+		bodies = source.scan(/([^{}]+)\{([^}]*)\}/)
+			.select { |selectors, _| selectors.split(',').map(&:strip).include?('.grapple > .grapple-pagination') }
+			.map(&:last).join
+
+		expect(bodies).to include('isolation: isolate')
+	end
+
 	describe "pagination too wide for one row" do
 		let(:desktop) { media_blocks('(min-width: 761px)') }
 

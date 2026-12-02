@@ -95,13 +95,13 @@ describe 'column widths' do
 		end
 	end
 
-	# Values truncate after three lines only where the column can't grow past a set width. A column
-	# with only a mobile width can grow on desktop, so it truncates only on mobile.
-	it "marks columns with a fixed or maximum width for truncation, for any combination of width options" do
+	# Values truncate after three lines in fixed- and variable-width columns. A column with only a
+	# mobile width can grow without limit on desktop, so it truncates only on mobile.
+	it "marks columns with a fixed, minimum or maximum width for truncation, for any combination of width options" do
 		random = Random.new(10862)
 		200.times do
 			column = random_width_options(random)
-			expected = if (column[:width] || column[:max_width]).present?
+			expected = if (column[:width] || column[:min_width] || column[:max_width]).present?
 				'grapple-truncate'
 			elsif column[:mobile_width].present?
 				'grapple-truncate-mobile'
@@ -113,7 +113,12 @@ describe 'column widths' do
 
 	it "marks a column bounded only by mobile_width for mobile truncation" do
 		expect(truncating([{ label: 'Name', mobile_width: 100 }])).to eq(['grapple-truncate-mobile'])
-		expect(truncating([{ label: 'Name', min_width: 50, mobile_width: 100 }])).to eq(['grapple-truncate-mobile'])
+	end
+
+	# The Expense Reports Description column (COBRA-11289)
+	it "truncates a variable-width column on every screen" do
+		expect(truncating([{ label: 'Suppliers', min_width: 150 }])).to eq(['grapple-truncate'])
+		expect(truncating([{ label: 'Name', min_width: 150, mobile_width: 100 }])).to eq(['grapple-truncate'])
 	end
 
 	it "truncates on every screen when a desktop bound is set alongside mobile_width" do
