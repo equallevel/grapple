@@ -412,6 +412,32 @@ describe 'grapple.css' do
 		end
 	end
 
+	# Figma Tables 198:19921, 447:26909: at 360px the search fills what the Actions leave of its row
+	describe "mobile search field" do
+		let(:mobile) { media_blocks('(max-width: 500px)') }
+		let(:field) { 'form.search-form > :is(.search-form-component:has(> .search-query), .search-query)' }
+		let(:fixed_state) { 'tr.toolbar:not(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) ' }
+		let(:below_state) { 'tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) ' }
+
+		it "lifts the 200px cap with or without filters" do
+			[fixed_state, below_state].each do |state|
+				body = rule_bodies(mobile, state + field).join
+				expect(body).to include('flex: 1 1 0')
+				expect(body).to include('max-width: none')
+			end
+		end
+
+		it "drops the 8px after the search button so a search-only row reaches the edge" do
+			submit = 'form.search-form > :is(.search-form-component:has(> [id="advanced-search-submit"]), input[type="submit"])'
+			expect(rule_bodies(mobile, fixed_state + submit).join).to include('margin-right: 0')
+		end
+
+		it "keeps the 200px field above 500px" do
+			expect(rule_bodies(css.gsub(%r{/\*.*?\*/}m, '').sub(mobile, ''), fixed_state + field).join)
+				.to include('flex: 0 0 200px')
+		end
+	end
+
 	# Browsers reject a :has() nested inside another :has() and drop the whole rule
 	it "never nests :has() inside :has()" do
 		selectors = css.gsub(%r{/\*.*?\*/}m, '').scan(/([^{}]+)\{/).flatten
