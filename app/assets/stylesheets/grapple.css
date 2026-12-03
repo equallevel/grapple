@@ -1011,6 +1011,23 @@
 	float: none;
 }
 
+/*
+	At 500px and below the search field fills what the button and the Actions leave of its row
+	(Figma Tables 198:19921, 447:26909). The two toolbar states match the specificity of the
+	200px rules above.
+*/
+@media (max-width: 500px) {
+	.grapple > .grapple-controls tr.toolbar:not(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) form.search-form > :is(.search-form-component:has(> .search-query), .search-query),
+	.grapple > .grapple-controls tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) form.search-form > :is(.search-form-component:has(> .search-query), .search-query) {
+		flex: 1 1 0;
+		max-width: none;
+	}
+
+	.grapple > .grapple-controls tr.toolbar:not(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) form.search-form > :is(.search-form-component:has(> [id="advanced-search-submit"]), input[type="submit"]) {
+		margin-right: 0;
+	}
+}
+
 /* Filters below the search row */
 .grapple > .grapple-controls tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) > th {
 	row-gap: 0;
