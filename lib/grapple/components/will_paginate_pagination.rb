@@ -60,8 +60,10 @@ module Grapple
 				sentences_html(t(no_results_message))
 			end
 
-			# Each sentence moves to its own line as a whole once the message no longer fits on one
+			# Each sentence moves to its own line as a whole once the message no longer fits on one.
+			# Trusted HTML stays whole: splitting it could cross its tags.
 			def sentences_html(message)
+				return h(message) if message.html_safe?
 				h(message).split(/(?<=[.!?])\s+/).map do |sentence|
 					"<span class=\"grapple-no-results__sentence\">#{sentence}</span>"
 				end.join(' ')

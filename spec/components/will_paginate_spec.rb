@@ -145,6 +145,13 @@ describe 'will_paginate' do
 			expect(html).not_to have_tag('.grapple-no-results b')
 		end
 
+		it "keeps trusted HTML whole" do
+			html = render_empty('<em>No records match. Try other filters.</em>'.html_safe)
+
+			expect(html).to have_tag('.grapple-no-results > em', text: 'No records match. Try other filters.')
+			expect(html).not_to have_tag('.grapple-no-results__sentence')
+		end
+
 		it "renders no page links" do
 			builder = Grapple::DataGridBuilder.new(self, users_columns, User.where('id < 0').paginate(page: 1, per_page: 3), {})
 			builder.pagination
