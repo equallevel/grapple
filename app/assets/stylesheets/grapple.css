@@ -262,9 +262,9 @@
 	need Bootstrap 5 JS.
 
 	Nothing here sets display on elements that JavaScript shows or hides (.range-label,
-	.range-input, .more-filter-wrapper, #more-filters-row, the no-results spans, .ms-options,
-	.dropdown-menu, .loading-overlay), because a stylesheet display would fight jQuery's
-	.show() and .hide().
+	.range-input, .more-filter-wrapper, the no-results spans, .ms-options, .dropdown-menu,
+	.loading-overlay), because a stylesheet display would fight jQuery's .show() and .hide().
+	#more-filters-row is the exception: see its rule in Toolbar.
 */
 
 /**************** Tokens ****************/
@@ -904,8 +904,8 @@
 /*
 	Ids are written as [id="..."] so the :is() lists below keep class-level specificity.
 
-	The search form is display: contents, so its components and the Actions are all flex items of
-	the toolbar cell. Below 761px grapple-jquery.js puts the filters on their own row
+	The search form and #more-filters-row are display: contents, so the components, the added
+	filters and the Actions are all flex items of the toolbar cell. Below 761px grapple-jquery.js puts the filters on their own row
 	(--filters-below) or one per row (--filters-stacked). At 761px and up the filters that fit
 	share the search row with the Actions; the rest get __next-row, which orders them after the
 	Actions so the rows below span the toolbar.
@@ -963,7 +963,12 @@
 	margin-right: 8px;
 }
 
-.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component {
+/*
+	Added (More) filters come after the filters (#more-filters-row ends the form) and before More
+	Filters, so a narrower toolbar wraps Clear Filters first, then More Filters, then added filters
+*/
+.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component,
+.grapple > .grapple-controls tr.toolbar #more-filters-row > .more-filter-wrapper {
 	order: 10;
 }
 
@@ -975,7 +980,8 @@
 	order: 12;
 }
 
-.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component.grapple-toolbar__next-row {
+.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component.grapple-toolbar__next-row,
+.grapple > .grapple-controls tr.toolbar #more-filters-row > .more-filter-wrapper.grapple-toolbar__next-row {
 	order: 20;
 }
 
@@ -996,10 +1002,12 @@
 	display: none;
 }
 
+/*
+	The added filters are toolbar items. This outranks equallevel-grapple.css, which hides the row,
+	so jQuery's .show() only clears its inline display and it stays display: contents.
+*/
 .grapple > .grapple-controls tr.toolbar #more-filters-row {
-	order: 30;
-	flex: 1 0 100%;
-	margin: 0 0 -8px;
+	display: contents;
 }
 
 .grapple > .grapple-controls tr.toolbar > th > .actions {
@@ -1045,21 +1053,14 @@
 }
 
 .grapple > .grapple-controls tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) form.search-form > .search-form-component:not(:has(> .search-query, > [id="advanced-search-submit"])),
-.grapple > .grapple-controls tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) #more-filters-row {
+.grapple > .grapple-controls tr.toolbar:is(.grapple-toolbar--filters-below, .grapple-toolbar--filters-stacked) #more-filters-row > .more-filter-wrapper {
 	margin-top: 8px;
 }
 
-/* One filter per row; added filters, then Clear Filters, last */
-.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked form.search-form > .search-form-component:not(:has(> .search-query, > [id="advanced-search-submit"])) {
+/* One filter per row, in toolbar order */
+.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked form.search-form > .search-form-component:not(:has(> .search-query, > [id="advanced-search-submit"])),
+.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row > .more-filter-wrapper {
 	flex: 1 0 100%;
-}
-
-.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row {
-	order: 12;
-}
-
-.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked form.search-form > .search-form-component:has(> .reset-button) {
-	order: 13;
 }
 
 .grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked .search-form-component :is(select, .ms-options-wrap, .ms-options-wrap > button, .input-group, [id="more-dropdown"], [id="more-dropdown"] > .dropdown-toggle, .reset-button, input.form-control):not(.input-group > *) {
@@ -1070,24 +1071,17 @@
 	flex-grow: 1;
 }
 
-/* Added (More) filters; jQuery shows the row and each wrapper inline, so the wrappers float */
+/* Added (More) filters: the toolbar gap spaces them like the other filters */
 .grapple > .grapple-controls tr.toolbar #more-filters-row > .more-filter-wrapper {
-	float: left;
-	margin: 0 8px 8px 0;
+	margin: 0;
 }
 
-/* Still floated: the float is what makes jQuery's inline wrapper a block that takes a width */
 .grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row > .more-filter-wrapper {
-	width: 100%;
-	margin: 0 0 8px;
+	min-width: 0;
 }
 
 .grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row > .more-filter-wrapper > .input-group {
 	width: 100%;
-}
-
-.grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row {
-	min-width: 0;
 }
 
 /* Stacked range and date inputs share the row instead of keeping 98px each */
@@ -1100,12 +1094,6 @@
 .grapple > .grapple-controls tr.toolbar.grapple-toolbar--filters-stacked #more-filters-row > .more-filter-wrapper > .input-group > .search-form-component {
 	flex: 1 1 auto;
 	min-width: 0;
-}
-
-.grapple > .grapple-controls tr.toolbar #more-filters-row::after {
-	content: '';
-	display: table;
-	clear: both;
 }
 
 /* Search field */
@@ -1427,14 +1415,10 @@
 	width: 100%;
 }
 
-.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component:has(> .input-group.grapple-range--wrapped) {
+.grapple > .grapple-controls tr.toolbar form.search-form > .search-form-component:has(> .input-group.grapple-range--wrapped),
+.grapple > .grapple-controls tr.toolbar #more-filters-row > .more-filter-wrapper:has(.grapple-range--wrapped) {
 	flex: 1 0 100%;
 	min-width: 0;
-}
-
-.grapple > .grapple-controls tr.toolbar #more-filters-row > .more-filter-wrapper:has(.grapple-range--wrapped) {
-	width: 100%;
-	margin-right: 0;
 }
 
 .grapple > .grapple-controls tr.toolbar .search-form-component .input-group.grapple-range--wrapped > :is(.range-input, .date-picker) {
