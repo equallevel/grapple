@@ -646,14 +646,34 @@
 	border-radius: 2px;
 }
 
-/* No results */
+/*
+	No results. The message is centered in the visible part of the scroll box, not across the whole
+	table, and stays put while the columns scroll. Containment is limited to empty tables because it
+	stops the scroll box from sizing a shrink-to-fit parent to the table.
+*/
+.grapple > .grapple-scroll:has(> table > tfoot > tr > td.no-results-message) {
+	container-type: inline-size;
+}
+
 .grapple > .grapple-scroll > table > tfoot > tr > td.no-results-message {
 	height: 152px;
-	padding: 64px 16px 16px;
+	padding: 64px 0 16px;
 	vertical-align: top;
 	text-align: center;
 	font-size: 16px;
 	line-height: 1.5;
+}
+
+.grapple > .grapple-scroll > table > tfoot > tr > td.no-results-message > .grapple-no-results {
+	position: sticky;
+	left: 0;
+	box-sizing: border-box;
+	width: 100cqi;
+	padding: 0 16px;
+}
+
+.grapple-no-results__sentence {
+	display: inline-block;
 }
 
 

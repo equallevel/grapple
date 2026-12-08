@@ -475,6 +475,40 @@ describe 'grapple.css' do
 		end
 	end
 
+	describe "no-results message" do
+		let(:source) { css.gsub(%r{/\*.*?\*/}m, '') }
+		let(:message) { 'td.no-results-message > .grapple-no-results' }
+
+		# 100cqi resolves against the scroll box only when it is a size container
+		it "makes the scroll box of an empty table a size container" do
+			bodies = rule_bodies(source, '.grapple-scroll:has(> table > tfoot > tr > td.no-results-message)')
+			expect(bodies.join).to include('container-type: inline-size')
+		end
+
+		it "never makes the scroll box of a non-empty table a size container" do
+			rules = source.scan(/([^{}]+)\{([^}]*)\}/).select { |_, body| body.include?('container-type') }
+			expect(rules.map(&:first)).to all(include('no-results-message'))
+		end
+
+		it "spans the visible width and stays put while the columns scroll" do
+			body = rule_bodies(source, message).join
+			expect(body).to include('position: sticky')
+			expect(body).to include('left: 0')
+			expect(body).to include('width: 100cqi')
+			expect(body).to include('box-sizing: border-box')
+		end
+
+		it "keeps 16px between the message and the table border" do
+			expect(rule_bodies(source, message).join).to include('padding: 0 16px')
+			cell = source.scan(/([^{}]+)\{([^}]*)\}/).find { |selectors, _| selectors.strip.end_with?('td.no-results-message') }
+			expect(cell.last).to include('padding: 64px 0 16px')
+		end
+
+		it "moves a sentence that doesn't fit to its own line" do
+			expect(rule_bodies(source, '.grapple-no-results__sentence').join).to include('display: inline-block')
+		end
+	end
+
 	# Browsers reject a :has() nested inside another :has() and drop the whole rule
 	it "never nests :has() inside :has()" do
 		selectors = css.gsub(%r{/\*.*?\*/}m, '').scan(/([^{}]+)\{/).flatten
