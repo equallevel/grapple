@@ -52,7 +52,7 @@ describe 'grapple.css' do
 			added = wrapped_rules.find { |selectors, _| selectors.strip.end_with?('.more-filter-wrapper:has(.grapple-range--wrapped)') }
 			inputs = wrapped_rules.find { |selectors, _| selectors.include?('> :is(.range-input, .date-picker)') }
 			expect(component.last).to include('flex: 1 0 100%')
-			expect(added.last).to include('width: 100%')
+			expect(added.last).to include('flex: 1 0 100%')
 			expect(inputs.last).to include('flex: 1 1 0')
 		end
 	end
@@ -66,16 +66,53 @@ describe 'grapple.css' do
 			expect(media_blocks('(min-width: 761px)')).not_to include(form + ' {')
 		end
 
-		it "orders next-row filters after the Actions and before the added filters" do
-			order = lambda do |selector|
-				source.scan(/([^{}]+)\{([^}]*)\}/).find { |selectors, _| selectors.strip == selector }.last[/order: (\d+)/, 1].to_i
+		let(:toolbar) { '.grapple > .grapple-controls tr.toolbar' }
+		let(:added) { "#{toolbar} #more-filters-row > .more-filter-wrapper" }
+		let(:component) { "#{form} > .search-form-component" }
+		let(:more) { ':has(> [id="more-dropdown"])' }
+		let(:clear) { ':has(> .reset-button)' }
+
+		def order_of(selector)
+			rule = source.scan(/([^{}]+)\{([^}]*)\}/).find do |selectors, body|
+				selectors.split(',').map(&:strip).include?(selector) && body.match?(/(^|[\s;])order:/)
 			end
-			actions = order.call('.grapple > .grapple-controls tr.toolbar > th > .actions')
+			rule.last[/order: (\d+)/, 1].to_i
+		end
+
+		it "orders next-row filters after the Actions" do
+			actions = order_of("#{toolbar} > th > .actions")
 			next_rows = source.scan(/\.grapple-toolbar__next-row[^{]*\{[^}]*order: (\d+)/).flatten.map(&:to_i)
-			added = order.call('.grapple > .grapple-controls tr.toolbar #more-filters-row')
 			expect(next_rows.size).to eq(3)
 			expect(next_rows).to all(be > actions)
-			expect(next_rows).to all(be < added)
+		end
+
+		# COBRA-11270: a narrower toolbar wraps Clear Filters first, then More Filters, then added filters
+		it "orders the added filters after the filters and before More Filters and Clear Filters" do
+			expect(order_of(added)).to eq(order_of(component))
+			expect(order_of(component + more)).to be > order_of(added)
+			expect(order_of(component + clear)).to be > order_of(component + more)
+		end
+
+		it "keeps that order on the rows below the search row" do
+			next_row = '.grapple-toolbar__next-row'
+			expect(order_of(added + next_row)).to eq(order_of(component + next_row))
+			expect(order_of(component + next_row + more)).to be > order_of(added + next_row)
+			expect(order_of(component + next_row + clear)).to be > order_of(component + next_row + more)
+		end
+
+		it "lays the added filters out as toolbar items" do
+			row = source.scan(/([^{}]+)\{([^}]*)\}/).find { |selectors, _| selectors.strip == "#{toolbar} #more-filters-row" }
+			expect(row.last).to include('display: contents')
+			# A pseudo-element of a display: contents row would be a toolbar item too
+			expect(source).not_to match(/#more-filters-row::?(before|after)/)
+		end
+
+		it "keeps that order when the filters stack" do
+			stacked = source.scan(/([^{}]+)\{([^}]*)\}/).select do |selectors, _|
+				selectors.include?('grapple-toolbar--filters-stacked') && selectors.match?(/more-filter|more-dropdown|reset-button/)
+			end
+			expect(stacked).not_to be_empty
+			expect(stacked.map(&:last).join).not_to match(/(^|[\s;])order:/)
 		end
 	end
 

@@ -312,9 +312,40 @@ GrappleTable.prototype = {
 		toolbar.on('change', function() {
 			window.requestAnimationFrame(function() { self.layoutToolbar(toolbar); });
 		});
+		this._observeAddedFilters(toolbar);
 		if(document.fonts && document.fonts.ready) {
 			document.fonts.ready.then(function() { self.layoutToolbar(toolbar); });
 		}
+	},
+
+	/**
+	 * equallevel_ui moves an added (More) filter into #more-filters-row and shows or hides it
+	 * without a change event, and the added filters share rows with the others, so lay out again.
+	 */
+	_observeAddedFilters: function(toolbar) {
+		var self = this;
+		var row = toolbar.find('#more-filters-row')[0];
+		if(this._addedFiltersObserver) {
+			this._addedFiltersObserver.disconnect();
+		}
+		if(!row || typeof MutationObserver === 'undefined') {
+			return;
+		}
+		this._addedFiltersObserver = new MutationObserver(function(records) {
+			// A filter moved in, shown or hidden; not its own menus opening and closing
+			var changed = records.some(function(record) {
+				return record.target === row || record.target.parentNode === row;
+			});
+			if(changed) {
+				window.requestAnimationFrame(function() { self.layoutToolbar(toolbar); });
+			}
+		});
+		this._addedFiltersObserver.observe(row, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['style']
+		});
 	},
 
 	/**
@@ -374,7 +405,7 @@ GrappleTable.prototype = {
 		var filters = [];
 		$.each(this._flexItems(cell), function(i, item) {
 			var $item = $(item);
-			if($item.is('#more-filters-row, .actions, ' + search) || $item.find(search).length) {
+			if($item.is('.actions, ' + search) || $item.find(search).length) {
 				return;
 			}
 			filters.push(item);
@@ -413,13 +444,17 @@ GrappleTable.prototype = {
 		// Not _outerWidth: the Actions' auto margin resolves to the row's free space
 		var used = actions.getBoundingClientRect().width;
 		$.each(this._flexItems(cell), function(i, item) {
-			if(item !== actions && filters.indexOf(item) < 0 && item.id !== 'more-filters-row') {
+			if(item !== actions && filters.indexOf(item) < 0) {
 				used += gap + self._outerWidth(item);
 			}
 		});
 		var room = $(cell).width();
 		var full = false;
-		// Filters lay out in CSS order (filters, More Filters, Clear Filters), not DOM order
+		/*
+			Filters lay out in CSS order (filters, added filters, More Filters, Clear Filters), not
+			DOM order. The added filters share the filters' order and follow them in the DOM, and
+			the sort is stable.
+		*/
 		var ordered = filters.slice().sort(function(a, b) {
 			return (parseFloat(window.getComputedStyle(a).order) || 0) -
 				(parseFloat(window.getComputedStyle(b).order) || 0);

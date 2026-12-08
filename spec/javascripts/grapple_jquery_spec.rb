@@ -25,4 +25,23 @@ describe 'grapple-jquery.js' do
 		# The Actions' auto margin would count the row's free space
 		expect(fill).to include('var used = actions.getBoundingClientRect().width;')
 	end
+
+	# COBRA-11270: added filters share rows with the other filters, so they count as filters
+	it "lays out the added filters with the other filters" do
+		layout = js[/layoutToolbar: function\(toolbar\) \{.*?\n\t\},/m]
+		fill = js[/_fillSearchRow: function\(cell, filters, gap\) \{.*?\n\t\},/m]
+		expect(layout).not_to include('more-filters-row')
+		expect(fill).not_to include('more-filters-row')
+	end
+
+	# equallevel_ui shows and hides added filters without a change event
+	it "lays out the toolbar again when a filter is added or removed" do
+		init = js[/initToolbarLayout: function\(\) \{.*?\n\t\},/m]
+		observe = js[/_observeAddedFilters: function\(toolbar\) \{.*?\n\t\},/m]
+		expect(init).to include('this._observeAddedFilters(toolbar);')
+		expect(observe).to include("toolbar.find('#more-filters-row')[0]")
+		expect(observe).to include('this._addedFiltersObserver.disconnect();')
+		expect(observe).to include("attributeFilter: ['style']")
+		expect(observe).to include('self.layoutToolbar(toolbar);')
+	end
 end
