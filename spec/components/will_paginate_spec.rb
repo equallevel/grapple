@@ -117,6 +117,49 @@ describe 'will_paginate' do
 		expect(html).to have_tag('.grapple-pagination__pages--full a', text: '8')
 	end
 
+	describe "no results" do
+		def render_empty(message)
+			builder_class = Class.new(Grapple::DataGridBuilder) { configure :pagination, no_results_message: message }
+			builder = builder_class.new(self, users_columns, User.where('id < 0').paginate(page: 1, per_page: 3), {})
+			builder.pagination
+		end
+
+		it "puts the message in a block inside the no-results cell" do
+			html = render_empty('Nothing here.')
+
+			expect(html).to have_tag("td.no-results-message[colspan='#{users_columns.length}'] > div.grapple-no-results")
+		end
+
+		it "wraps each sentence on its own" do
+			html = render_empty('No records match. Try other filters or |view all|.')
+
+			expect(html).to have_tag('.grapple-no-results > span.grapple-no-results__sentence', count: 2)
+			expect(html).to have_tag('.grapple-no-results__sentence', text: 'No records match.')
+			expect(html).to have_tag('.grapple-no-results__sentence', text: 'Try other filters or |view all|.')
+		end
+
+		it "escapes the message" do
+			html = render_empty('<b>Bold</b> text')
+
+			expect(html).to include('&lt;b&gt;Bold&lt;/b&gt; text')
+			expect(html).not_to have_tag('.grapple-no-results b')
+		end
+
+		it "keeps trusted HTML whole" do
+			html = render_empty('<em>No records match. Try other filters.</em>'.html_safe)
+
+			expect(html).to have_tag('.grapple-no-results > em', text: 'No records match. Try other filters.')
+			expect(html).not_to have_tag('.grapple-no-results__sentence')
+		end
+
+		it "renders no page links" do
+			builder = Grapple::DataGridBuilder.new(self, users_columns, User.where('id < 0').paginate(page: 1, per_page: 3), {})
+			builder.pagination
+
+			expect(builder.table('')).not_to have_tag('.grapple-pagination')
+		end
+	end
+
 	describe "Previous and Next labels" do
 		def render_with_labels(settings)
 			builder_class = Class.new(Grapple::DataGridBuilder) { configure :pagination, settings }

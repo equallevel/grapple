@@ -27,7 +27,7 @@ module Grapple
 				if records.instance_of?(Array)
 					return ''
 				elsif records.empty?
-					html = h(t(no_results_message))
+					html = "<div class=\"grapple-no-results\">#{no_results_html}</div>"
 					td_class = "class='no-results-message text-left'"
 				else
 					paginate_parameters[:param_name] = url_parameter(:page) if builder.namespace
@@ -54,6 +54,20 @@ module Grapple
 			end
 
 		protected
+
+			# Subclasses override this to show other messages in the same no-results block
+			def no_results_html
+				sentences_html(t(no_results_message))
+			end
+
+			# Each sentence moves to its own line as a whole once the message no longer fits on one.
+			# Trusted HTML stays whole: splitting it could cross its tags.
+			def sentences_html(message)
+				return h(message) if message.html_safe?
+				h(message).split(/(?<=[.!?])\s+/).map do |sentence|
+					"<span class=\"grapple-no-results__sentence\">#{sentence}</span>"
+				end.join(' ')
+			end
 
 			# Small screens get 5 page slots (first, current, last and gaps). CSS shows one list per
 			# breakpoint; the compact list is left out when it would match the full one.
